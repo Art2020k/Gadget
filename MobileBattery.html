@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Charger & Battery Master | 最適な電源環境を診断</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'] },
+                    colors: { brand: { dark: '#000000', panel: '#111111', accent: '#facc15', text: '#ffffff', muted: '#a1a1aa' } },
+                    animation: { 'fade-in': 'fadeIn 0.4s ease-out forwards' },
+                    keyframes: { fadeIn: { '0%': { opacity: 0, transform: 'translateY(10px)' }, '100%': { opacity: 1, transform: 'translateY(0)' } } }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #000; color: #fff; background-image: radial-gradient(circle at 50% 0%, #222 0%, #000 80%); }
+        .glass-panel { background: rgba(20, 20, 20, 0.8); border: 1px solid rgba(255, 255, 255, 0.1); backdrop-filter: blur(12px); box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+        .device-check:checked + div { border-color: #facc15; background-color: rgba(250, 204, 21, 0.1); }
+        .device-check:checked + div .check-icon { opacity: 1; transform: scale(1); }
+        .amazon-btn { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); transition: all 0.2s; border: 1px solid rgba(255,255,255,0.2); }
+        .amazon-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 20px rgba(245, 158, 11, 0.4); }
+        .step-indicator.active { background-color: #facc15; color: black; border-color: #facc15; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans selection:bg-yellow-500 selection:text-black">
+
+    <header class="border-b border-white/10 bg-black/80 backdrop-blur-md sticky top-0 z-50">
+        <div class="max-w-4xl mx-auto px-6 py-4 flex items-center gap-3">
+            <div class="bg-yellow-500 p-2 rounded-lg text-black shadow-[0_0_15px_rgba(250,204,21,0.4)]"><i data-lucide="zap" class="w-5 h-5"></i></div>
+            <div><span class="font-bold tracking-tight text-lg block leading-none">Power<span class="text-yellow-500">Master</span></span><span class="text-[10px] text-brand-muted uppercase tracking-widest font-mono">Charger & Battery Selector v2.0</span></div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-3xl mx-auto px-4 py-12 w-full">
+        
+        <!-- Intro -->
+        <div id="intro-screen" class="text-center py-10 animate-fade-in">
+            <div class="inline-block px-3 py-1 rounded-full bg-white/10 border border-white/10 text-xs font-mono text-yellow-500 mb-6">Database Updated: MagSafe / Cable-Built-in Added</div>
+            <h1 class="text-3xl md:text-5xl font-black mb-6 leading-tight">充電ストレス、<br><span class="text-yellow-500">ゼロ化</span>計画。</h1>
+            <p class="text-brand-muted text-lg mb-10 leading-relaxed max-w-xl mx-auto">
+                「MagSafeでくっつけたい」「ケーブルを持ち歩きたくない」...<br>
+                あなたのワガママな要望を叶える<br>
+                最適な充電器とバッテリーを即座に判定します。
+            </p>
+            <button onclick="startDiagnosis()" class="bg-white text-black font-bold py-4 px-12 rounded-full hover:bg-gray-200 transition-all hover:scale-105 shadow-[0_0_20px_rgba(255,255,255,0.3)] flex items-center gap-2 mx-auto">
+                <span>診断スタート</span>
+                <i data-lucide="arrow-right" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- Quiz Container -->
+        <div id="quiz-container" class="hidden">
+            <!-- Progress -->
+            <div class="flex justify-center gap-4 mb-8">
+                <div id="ind-1" class="step-indicator w-8 h-8 rounded-full border border-white/20 flex items-center justify-center text-xs font-bold transition-all active">1</div>
+                <div id="ind-2" class="step-indicator w-8 h-8 rounded-full border border-white/20 flex items-center justify-center text-xs font-bold transition-all">2</div>
+                <div id="ind-3" class="step-indicator w-8 h-8 rounded-full border border-white/20 flex items-center justify-center text-xs font-bold transition-all">3</div>
+            </div>
+
+            <!-- Step 1: Device Selection -->
+            <div id="step-1" class="animate-fade-in">
+                <h2 class="text-2xl font-bold text-center mb-2">持ち歩くデバイスは？</h2>
+                <p class="text-sm text-brand-muted text-center mb-8">複数選択OK。必要な最大出力（ワット数）を計算します。</p>
+                
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-10">
+                    <label class="cursor-pointer group">
+                        <input type="checkbox" class="device-check hidden" value="20" data-type="phone">
+                        <div class="glass-panel p-4 rounded-xl border border-white/10 transition-all group-hover:border-white/30 relative h-full flex flex-col items-center text-center">
+                            <i data-lucide="smartphone" class="w-8 h-8 mb-3 text-brand-muted group-hover:text-white transition-colors"></i>
+                            <div class="font-bold text-sm">スマホ</div>
+                            <div class="text-[10px] text-brand-muted mt-1">iPhone / Pixel / Galaxy</div>
+                            <div class="check-icon absolute top-2 right-2 text-yellow-500 opacity-0 transition-all transform scale-50"><i data-lucide="check-circle-2" class="w-5 h-5"></i></div>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer group">
+                        <input type="checkbox" class="device-check hidden" value="30" data-type="tablet">
+                        <div class="glass-panel p-4 rounded-xl border border-white/10 transition-all group-hover:border-white/30 relative h-full flex flex-col items-center text-center">
+                            <i data-lucide="tablet" class="w-8 h-8 mb-3 text-brand-muted group-hover:text-white transition-colors"></i>
+                            <div class="font-bold text-sm">タブレット</div>
+                            <div class="text-[10px] text-brand-muted mt-1">iPad / Air / mini</div>
+                            <div class="check-icon absolute top-2 right-2 text-yellow-500 opacity-0 transition-all transform scale-50"><i data-lucide="check-circle-2" class="w-5 h-5"></i></div>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer group">
+                        <input type="checkbox" class="device-check hidden" value="45" data-type="laptop_air">
+                        <div class="glass-panel p-4 rounded-xl border border-white/10 transition-all group-hover:border-white/30 relative h-full flex flex-col items-center text-center">
+                            <i data-lucide="laptop" class="w-8 h-8 mb-3 text-brand-muted group-hover:text-white transition-colors"></i>
+                            <div class="font-bold text-sm">軽量ノートPC</div>
+                            <div class="text-[10px] text-brand-muted mt-1">MacBook Air / Surface</div>
+                            <div class="check-icon absolute top-2 right-2 text-yellow-500 opacity-0 transition-all transform scale-50"><i data-lucide="check-circle-2" class="w-5 h-5"></i></div>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer group">
+                        <input type="checkbox" class="device-check hidden" value="65" data-type="laptop_pro">
+                        <div class="glass-panel p-4 rounded-xl border border-white/10 transition-all group-hover:border-white/30 relative h-full flex flex-col items-center text-center">
+                            <i data-lucide="laptop-2" class="w-8 h-8 mb-3 text-brand-muted group-hover:text-white transition-colors"></i>
+                            <div class="font-bold text-sm">高性能ノートPC</div>
+                            <div class="text-[10px] text-brand-muted mt-1">MacBook Pro / Gaming</div>
+                            <div class="check-icon absolute top-2 right-2 text-yellow-500 opacity-0 transition-all transform scale-50"><i data-lucide="check-circle-2" class="w-5 h-5"></i></div>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer group">
+                        <input type="checkbox" class="device-check hidden" value="5" data-type="accessary">
+                        <div class="glass-panel p-4 rounded-xl border border-white/10 transition-all group-hover:border-white/30 relative h-full flex flex-col items-center text-center">
+                            <i data-lucide="watch" class="w-8 h-8 mb-3 text-brand-muted group-hover:text-white transition-colors"></i>
+                            <div class="font-bold text-sm">小物・ウェアラブル</div>
+                            <div class="text-[10px] text-brand-muted mt-1">Apple Watch / AirPods</div>
+                            <div class="check-icon absolute top-2 right-2 text-yellow-500 opacity-0 transition-all transform scale-50"><i data-lucide="check-circle-2" class="w-5 h-5"></i></div>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer group">
+                        <input type="checkbox" class="device-check hidden" value="45" data-type="game">
+                        <div class="glass-panel p-4 rounded-xl border border-white/10 transition-all group-hover:border-white/30 relative h-full flex flex-col items-center text-center">
+                            <i data-lucide="gamepad-2" class="w-8 h-8 mb-3 text-brand-muted group-hover:text-white transition-colors"></i>
+                            <div class="font-bold text-sm">ゲーム機</div>
+                            <div class="text-[10px] text-brand-muted mt-1">Switch / SteamDeck</div>
+                            <div class="check-icon absolute top-2 right-2 text-yellow-500 opacity-0 transition-all transform scale-50"><i data-lucide="check-circle-2" class="w-5 h-5"></i></div>
+                        </div>
+                    </label>
+                </div>
+                <div class="text-center">
+                    <button onclick="nextStep(2)" class="bg-white text-black font-bold py-3 px-12 rounded-full hover:bg-gray-200 transition-colors">次へ</button>
+                </div>
+            </div>
+
+            <!-- Step 2: Charging Style -->
+            <div id="step-2" class="hidden animate-fade-in">
+                <h2 class="text-2xl font-bold text-center mb-8">理想の「充電スタイル」は？</h2>
+                
+                <div class="space-y-4 mb-10">
+                    <button onclick="setPreference('wired', 3)" class="w-full glass-panel p-5 rounded-xl border border-white/10 hover:border-yellow-500 transition-all text-left flex items-center gap-4 group">
+                        <div class="bg-white/5 p-3 rounded-full group-hover:bg-yellow-500 group-hover:text-black transition-colors"><i data-lucide="zap" class="w-6 h-6"></i></div>
+                        <div>
+                            <div class="font-bold text-lg">スピード重視（有線）</div>
+                            <div class="text-sm text-brand-muted">とにかく早く充電したい。充電しながら使いたい。</div>
+                        </div>
+                    </button>
+                    <button onclick="setPreference('magsafe', 3)" class="w-full glass-panel p-5 rounded-xl border border-white/10 hover:border-yellow-500 transition-all text-left flex items-center gap-4 group">
+                        <div class="bg-white/5 p-3 rounded-full group-hover:bg-yellow-500 group-hover:text-black transition-colors"><i data-lucide="magnet" class="w-6 h-6"></i></div>
+                        <div>
+                            <div class="font-bold text-lg">快適さ重視（MagSafe）</div>
+                            <div class="text-sm text-brand-muted">iPhoneにくっつけるだけ。ケーブルの煩わしさから解放されたい。</div>
+                        </div>
+                    </button>
+                    <button onclick="setPreference('cable_builtin', 3)" class="w-full glass-panel p-5 rounded-xl border border-white/10 hover:border-yellow-500 transition-all text-left flex items-center gap-4 group">
+                        <div class="bg-white/5 p-3 rounded-full group-hover:bg-yellow-500 group-hover:text-black transition-colors"><i data-lucide="plug-2" class="w-6 h-6"></i></div>
+                        <div>
+                            <div class="font-bold text-lg">ミニマル重視（ケーブル内蔵/直挿し）</div>
+                            <div class="text-sm text-brand-muted">ケーブルを持ち歩きたくない。荷物を極限まで減らしたい。</div>
+                        </div>
+                    </button>
+                </div>
+                <div class="text-center">
+                    <button onclick="prevStep(1)" class="text-brand-muted hover:text-white text-sm underline">戻る</button>
+                </div>
+            </div>
+
+            <!-- Step 3: Priority -->
+            <div id="step-3" class="hidden animate-fade-in">
+                <h2 class="text-2xl font-bold text-center mb-8">最後に、一番重視するのは？</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10">
+                    <button onclick="finishDiagnosis('compact')" class="glass-panel p-6 rounded-xl border border-white/10 hover:border-yellow-500 transition-all text-center group flex flex-col items-center h-full">
+                        <div class="bg-white/5 p-4 rounded-full mb-4 group-hover:bg-yellow-500 group-hover:text-black transition-colors"><i data-lucide="feather" class="w-8 h-8"></i></div>
+                        <div class="font-bold text-lg mb-2">軽さ・携帯性</div>
+                        <div class="text-xs text-brand-muted">1gでも軽くしたい。<br>カバンの隙間に入れたい。</div>
+                    </button>
+                    <button onclick="finishDiagnosis('balance')" class="glass-panel p-6 rounded-xl border border-white/10 hover:border-yellow-500 transition-all text-center group flex flex-col items-center h-full">
+                        <div class="bg-white/5 p-4 rounded-full mb-4 group-hover:bg-yellow-500 group-hover:text-black transition-colors"><i data-lucide="scale" class="w-8 h-8"></i></div>
+                        <div class="font-bold text-lg mb-2">バランス・万能</div>
+                        <div class="text-xs text-brand-muted">家でも外でも使いたい。<br>スマホもPCもいきたい。</div>
+                    </button>
+                    <button onclick="finishDiagnosis('power')" class="glass-panel p-6 rounded-xl border border-white/10 hover:border-yellow-500 transition-all text-center group flex flex-col items-center h-full">
+                        <div class="bg-white/5 p-4 rounded-full mb-4 group-hover:bg-yellow-500 group-hover:text-black transition-colors"><i data-lucide="battery-charging" class="w-8 h-8"></i></div>
+                        <div class="font-bold text-lg mb-2">パワー・容量</div>
+                        <div class="text-xs text-brand-muted">PCをフル充電したい。<br>ポート数がたくさん欲しい。</div>
+                    </button>
+                </div>
+                <div class="text-center">
+                    <button onclick="prevStep(2)" class="text-brand-muted hover:text-white text-sm underline">戻る</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading -->
+        <div id="loading-screen" class="hidden text-center py-32">
+            <div class="animate-spin text-yellow-500 mb-6 mx-auto w-12 h-12"><i data-lucide="loader-2" class="w-12 h-12"></i></div>
+            <div class="text-2xl font-bold mb-2">Optimizing...</div>
+            <div class="text-sm text-brand-muted font-mono" id="loading-text">デバイス構成を解析中...</div>
+        </div>
+
+        <!-- Result -->
+        <div id="result-screen" class="hidden animate-fade-in pb-20">
+            <div class="glass-panel p-8 rounded-3xl mb-12 text-center border-t-4 border-yellow-500 relative overflow-hidden">
+                <div class="absolute top-0 right-0 p-4 opacity-10"><i data-lucide="zap" class="w-24 h-24 text-white"></i></div>
+                <div class="text-brand-muted text-xs font-bold uppercase tracking-wider mb-2">Required Output</div>
+                <div class="text-6xl font-black mb-4 flex items-baseline justify-center gap-1 text-white">
+                    <span id="result-watt">65</span>
+                    <span class="text-2xl text-yellow-500">W</span>
+                </div>
+                <p class="text-sm text-brand-muted max-w-md mx-auto leading-relaxed" id="result-comment">MacBook Airとスマホを同時に急速充電できるパワーが必要です。</p>
+            </div>
+
+            <div class="space-y-12">
+                <!-- Charger Section -->
+                <div>
+                    <h3 class="text-xl font-bold mb-4 flex items-center gap-2"><i data-lucide="plug" class="text-yellow-500"></i> 推奨：自宅・カフェ用充電器</h3>
+                    <div id="charger-rec"></div>
+                </div>
+
+                <!-- Battery Section -->
+                <div>
+                    <h3 class="text-xl font-bold mb-4 flex items-center gap-2"><i data-lucide="battery" class="text-yellow-500"></i> 推奨：持ち歩き用バッテリー</h3>
+                    <div id="battery-rec"></div>
+                </div>
+
+                <!-- Cable Section -->
+                <div class="glass-panel p-6 rounded-2xl border border-white/5">
+                    <h3 class="text-base font-bold mb-4 flex items-center gap-2 text-brand-muted"><i data-lucide="cable" class="text-white"></i> ケーブルもお忘れなく</h3>
+                    <div class="flex items-center justify-between gap-4">
+                        <div>
+                            <div class="font-bold text-white mb-1">Anker PowerLine III Flow</div>
+                            <div class="text-xs text-brand-muted">「絡まないケーブル」として有名。シリコンの手触りが最高で、一度使うと戻れません。</div>
+                        </div>
+                        <a href="https://www.amazon.co.jp/s?k=Anker+PowerLine+III+Flow&tag=hiiragionkyo-22" target="_blank" class="bg-white/10 hover:bg-white/20 text-white p-3 rounded-lg transition-colors shrink-0">
+                            <i data-lucide="external-link" class="w-5 h-5"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-16 text-center border-t border-white/10 pt-8">
+                <button onclick="location.reload()" class="text-white hover:text-yellow-500 text-sm font-bold transition-colors flex items-center justify-center gap-2 mx-auto">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i> 条件を変えて再診断
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="border-t border-white/10 py-8 text-center text-brand-muted text-xs">
+        <p>Affiliated with Amazon.co.jp | Database v2.1</p>
+    </footer>
+
+    <script>
+        lucide.createIcons();
+        const AFFILIATE_ID = 'artphotograph-22';
+
+        // State
+        let state = {
+            devices: [],
+            totalWatt: 0,
+            maxSingleWatt: 0,
+            style: '', // wired, magsafe, cable_builtin
+            priority: '' // compact, balance, power
+        };
+
+        // --- Database (Massive Update) ---
+        const products = {
+            chargers: [
+                { id: 'c_20w', tags: ['20w', 'compact'], name: 'Anker PowerPort III Nano 20W', price: '¥1,780', desc: '世界最小級。iPhone付属の5W充電器と同じサイズで3倍速い。スマホ単体ならこれ。', kw: 'Anker PowerPort III Nano 20W' },
+                { id: 'c_30w', tags: ['30w', 'compact', 'foldable'], name: 'Anker 511 Charger (Nano 3)', price: '¥3,490', desc: 'プラグ折りたたみ可能で超小型。iPhoneはもちろんMacBook Airの充電も可能。', kw: 'Anker 511 Charger Nano 3 30W' },
+                { id: 'c_30w_ugreen', tags: ['30w', 'cost'], name: 'UGREEN Nexode Mini 30W', price: '¥2,580', desc: 'Ankerより少し安いコスパ枠。GaN採用で性能は申し分なし。', kw: 'UGREEN Nexode Mini 30W' },
+                { id: 'c_45w_cio', tags: ['45w', '2port', 'compact'], name: 'CIO NovaPort DUO 45W', price: '¥4,378', desc: '卵サイズで2ポート搭載。スマホとタブレットを同時に急速充電できる名機。シボ加工で傷がつきにくい。', kw: 'CIO NovaPort DUO 45W' },
+                { id: 'c_65w_anker', tags: ['65w', 'compact', 'power'], name: 'Anker Nano II 65W', price: '¥4,490', desc: '「迷ったらこれ」。MacBook Proも充電できるパワーがありながら驚くほど小さい。', kw: 'Anker Nano II 65W' },
+                { id: 'c_65w_cio_trio', tags: ['65w', '3port', 'balance'], name: 'CIO NovaPort TRIO 65W', price: '¥6,578', desc: '3ポート(C×2, A×1)搭載。PC、スマホ、イヤホンをこれ1台で全てまかなえる万能機。', kw: 'CIO NovaPort TRIO 65W' },
+                { id: 'c_65w_ugreen', tags: ['65w', '3port', 'cost'], name: 'UGREEN Nexode 65W', price: '¥4,980', desc: '3ポート搭載でこの価格。コスパ重視なら最強の選択肢。', kw: 'UGREEN Nexode 65W' },
+                { id: 'c_100w_anker', tags: ['100w', 'power', '3port'], name: 'Anker Prime Wall Charger (100W)', price: '¥9,990', desc: 'Anker最高峰「Prime」。ノートPC 2台同時充電も余裕のバケモノ。', kw: 'Anker Prime Wall Charger 100W' },
+                { id: 'c_desktop', tags: ['100w', 'desk', '4port'], name: 'Anker 727 Charging Station', price: '¥12,990', desc: 'デスクに置くならこれ。薄型でコンセントタップ機能もついた充電ステーション。', kw: 'Anker 727 Charging Station' }
+            ],
+            batteries: [
+                // Small / Built-in
+                { id: 'b_nano_connector', tags: ['small', 'cable_builtin', 'iphone'], name: 'Anker Nano Power Bank (端子一体型)', price: '¥3,490', desc: 'ケーブル不要、端子一体型。ポケットに突っ込んでおけば安心。iPhone 1回分。', kw: 'Anker Nano Power Bank Lightning' },
+                { id: 'b_nano_c', tags: ['small', 'cable_builtin', 'usb-c'], name: 'Anker Nano Power Bank (Type-C)', price: '¥3,490', desc: 'iPhone 15/16やAndroid用。ケーブルレスで直挿しできる快適さは異常。', kw: 'Anker Nano Power Bank Type-C' },
+                // MagSafe
+                { id: 'b_mag_622', tags: ['magsafe', 'stand', 'compact'], name: 'Anker 622 Magnetic Battery', price: '¥6,490', desc: 'ピタッとくっつくMagSafe対応。折りたたみスタンド付きで、動画を見ながら充電可能。', kw: 'Anker 622 Magnetic Battery' },
+                { id: 'b_mag_cio', tags: ['magsafe', 'compact', 'small'], name: 'CIO SMARTCOBY Slim Magnetic', price: '¥5,478', desc: '驚異の薄さ。スマホに重ねて持っても邪魔にならないスタイリッシュなMagSafeバッテリー。', kw: 'CIO SMARTCOBY Slim Magnetic' },
+                { id: 'b_mag_qi2', tags: ['magsafe', 'power', '15w'], name: 'Anker MagGo Power Bank (10000mAh)', price: '¥9,990', desc: '最新規格「Qi2」対応で15Wの急速ワイヤレス充電が可能。バッテリー容量も安心の10000mAh。', kw: 'Anker MagGo Power Bank 10000mAh Qi2' },
+                // Cable Built-in (Mid)
+                { id: 'b_cio_cable', tags: ['cable_builtin', 'mid', 'compact'], name: 'CIO SMARTCOBY Pro CABLE', price: '¥7,678', desc: 'ケーブル内蔵でカードサイズ。35W出力でMacBook Airへの緊急給電も可能。', kw: 'CIO SMARTCOBY Pro CABLE' },
+                { id: 'b_anker_nano_30w', tags: ['cable_builtin', 'mid', 'power'], name: 'Anker Nano Power Bank (30W)', price: '¥6,490', desc: 'USB-Cケーブル内蔵。バッテリー本体への充電もケーブル要らずで超便利。ディスプレイ付き。', kw: 'Anker Nano Power Bank 30W Built-in USB-C Cable' },
+                // High Power
+                { id: 'b_prime_12000', tags: ['power', 'mid', 'high-end'], name: 'Anker Prime Power Bank (12000mAh)', price: '¥12,990', desc: '合計130W出力。ペットボトルより小さいのにPCを急速充電できる次世代バッテリー。', kw: 'Anker Prime Power Bank 12000mAh' },
+                { id: 'b_cio_trio', tags: ['power', 'large', '3port'], name: 'CIO SMARTCOBY TRIO 20000mAh', price: '¥8,980', desc: '20000mAhの大容量で世界最小級。旅行や出張の必需品。', kw: 'CIO SMARTCOBY TRIO' }
+            ]
+        };
+
+        // --- Functions ---
+
+        function startDiagnosis() {
+            document.getElementById('intro-screen').classList.add('hidden');
+            document.getElementById('quiz-container').classList.remove('hidden');
+            document.getElementById('step-1').classList.remove('hidden');
+        }
+
+        function nextStep(step) {
+            if (step === 2) {
+                const checks = document.querySelectorAll('.device-check:checked');
+                if (checks.length === 0) { alert('デバイスを1つ以上選んでください'); return; }
+                
+                state.devices = Array.from(checks).map(c => ({ watt: parseInt(c.value), type: c.dataset.type }));
+                
+                // Calc Watts
+                state.maxSingleWatt = Math.max(...state.devices.map(d => d.watt));
+                const sorted = state.devices.map(d => d.watt).sort((a,b) => b-a);
+                state.totalWatt = sorted[0];
+                if(sorted.length > 1) state.totalWatt += Math.min(20, sorted[1]); // 2台目以降のマージン
+
+                document.getElementById('step-1').classList.add('hidden');
+                document.getElementById('step-2').classList.remove('hidden');
+                updateIndicator(2);
+            }
+        }
+
+        function setPreference(style, step) {
+            state.style = style;
+            document.getElementById('step-2').classList.add('hidden');
+            document.getElementById('step-3').classList.remove('hidden');
+            updateIndicator(3);
+        }
+
+        function prevStep(step) {
+            document.getElementById(`step-${step+1}`).classList.add('hidden');
+            document.getElementById(`step-${step}`).classList.remove('hidden');
+            updateIndicator(step);
+        }
+
+        function updateIndicator(step) {
+            [1, 2, 3].forEach(i => {
+                const el = document.getElementById(`ind-${i}`);
+                if (i <= step) {
+                    el.classList.add('active', 'bg-yellow-500', 'text-black', 'border-yellow-500');
+                } else {
+                    el.classList.remove('active', 'bg-yellow-500', 'text-black', 'border-yellow-500');
+                }
+            });
+        }
+
+        function finishDiagnosis(priority) {
+            state.priority = priority;
+            document.getElementById('quiz-container').classList.add('hidden');
+            document.getElementById('loading-screen').classList.remove('hidden');
+            
+            const loadingTexts = ["デバイス構成を解析中...", "電力効率を計算中...", "最適なモデルを選定中..."];
+            let i = 0;
+            const interval = setInterval(() => {
+                document.getElementById('loading-text').textContent = loadingTexts[i++ % loadingTexts.length];
+            }, 600);
+
+            setTimeout(() => {
+                clearInterval(interval);
+                analyzeAndRender();
+                document.getElementById('loading-screen').classList.add('hidden');
+                document.getElementById('result-screen').classList.remove('hidden');
+            }, 2000);
+        }
+
+        function analyzeAndRender() {
+            // --- Logic ---
+            let recCharger = null;
+            let recBattery = null;
+            let comment = '';
+
+            // Charger Selection Logic
+            if (state.totalWatt <= 20) {
+                recCharger = products.chargers.find(p => p.tags.includes('20w'));
+                comment = 'スマホ単体なら20Wの超小型モデルで十分です。';
+            } else if (state.totalWatt <= 40) {
+                if (state.priority === 'compact' || state.devices.length === 1) {
+                    recCharger = state.priority === 'cost' ? products.chargers.find(p => p.id === 'c_30w_ugreen') : products.chargers.find(p => p.tags.includes('30w'));
+                } else {
+                    recCharger = products.chargers.find(p => p.tags.includes('45w'));
+                }
+                comment = 'タブレットやMacBook Airには30W〜45Wクラスが最適です。';
+            } else if (state.totalWatt <= 70) {
+                if (state.priority === 'compact') {
+                    recCharger = products.chargers.find(p => p.id === 'c_65w_anker');
+                } else if (state.priority === 'cost') {
+                    recCharger = products.chargers.find(p => p.id === 'c_65w_ugreen');
+                } else {
+                    recCharger = products.chargers.find(p => p.id === 'c_65w_cio_trio'); // 3port balance
+                }
+                comment = 'PCとスマホを同時充電するには65Wクラスが最も汎用性が高いです。';
+            } else {
+                if (state.priority === 'balance') {
+                    recCharger = products.chargers.find(p => p.id === 'c_desktop');
+                } else {
+                    recCharger = products.chargers.find(p => p.tags.includes('100w'));
+                }
+                comment = '複数の高性能デバイスを扱うあなたには、100W級のハイエンドモデルが必要です。';
+            }
+
+            // Battery Selection Logic
+            if (state.style === 'magsafe') {
+                // MagSafe Priority
+                if (state.priority === 'power' || state.totalWatt > 20) recBattery = products.batteries.find(p => p.id === 'b_mag_qi2'); // 15W Qi2
+                else if (state.priority === 'compact') recBattery = products.batteries.find(p => p.id === 'b_mag_cio'); // Thin
+                else recBattery = products.batteries.find(p => p.id === 'b_mag_622'); // Standard
+            } else if (state.style === 'cable_builtin') {
+                // Cable Built-in Priority
+                if (state.maxSingleWatt <= 20) recBattery = products.batteries.find(p => p.id.includes('nano_connector')); // Direct
+                else recBattery = products.batteries.find(p => p.id === 'b_cio_cable'); // 35W
+            } else {
+                // Standard Wired Priority
+                if (state.maxSingleWatt <= 20) recBattery = products.batteries.find(p => p.id === 'b_nano_c');
+                else if (state.maxSingleWatt <= 45) {
+                    if (state.priority === 'compact') recBattery = products.batteries.find(p => p.id === 'b_cio_cable');
+                    else recBattery = products.batteries.find(p => p.id === 'b_anker_nano_30w');
+                } else {
+                    if (state.priority === 'compact') recBattery = products.batteries.find(p => p.id === 'b_prime_12000');
+                    else recBattery = products.batteries.find(p => p.id === 'b_cio_trio');
+                }
+            }
+
+            // Render
+            const displayWatt = state.totalWatt > 100 ? '100+' : state.totalWatt;
+            document.getElementById('result-watt').textContent = displayWatt;
+            document.getElementById('result-comment').textContent = comment;
+
+            renderCard('charger-rec', recCharger);
+            renderCard('battery-rec', recBattery);
+            lucide.createIcons();
+        }
+
+        function renderCard(id, item) {
+            const container = document.getElementById(id);
+            if (!item) {
+                container.innerHTML = '<div class="text-brand-muted">該当なし</div>';
+                return;
+            }
+            const url = `https://www.amazon.co.jp/s?k=${encodeURIComponent(item.kw)}&tag=${AFFILIATE_ID}`;
+            
+            // Badge logic
+            let badge = '';
+            if (item.tags.includes('magsafe')) badge = '<span class="bg-blue-500/20 text-blue-300 text-[10px] px-2 py-1 rounded border border-blue-500/30 mr-2">MagSafe</span>';
+            if (item.tags.includes('cable_builtin')) badge = '<span class="bg-green-500/20 text-green-300 text-[10px] px-2 py-1 rounded border border-green-500/30 mr-2">CABLE-FREE</span>';
+            if (item.tags.includes('100w')) badge = '<span class="bg-purple-500/20 text-purple-300 text-[10px] px-2 py-1 rounded border border-purple-500/30 mr-2">HIGH POWER</span>';
+
+            container.innerHTML = `
+                <div class="glass-panel p-6 rounded-2xl flex flex-col md:flex-row gap-6 items-center md:items-start group hover:border-yellow-500/50 transition-all duration-300">
+                    <div class="flex-grow text-center md:text-left">
+                        <div class="mb-2 flex justify-center md:justify-start items-center">
+                            ${badge}
+                            <span class="text-brand-muted text-xs font-mono border border-white/10 px-2 py-1 rounded bg-white/5">${item.price}</span>
+                        </div>
+                        <h4 class="font-bold text-lg mb-3 text-white group-hover:text-yellow-400 transition-colors leading-tight">${item.name}</h4>
+                        <p class="text-sm text-brand-muted leading-relaxed mb-4">${item.desc}</p>
+                    </div>
+                    <div class="w-full md:w-auto flex-shrink-0">
+                        <a href="${url}" target="_blank" class="amazon-btn block w-full md:w-48 py-3 rounded-lg text-white font-bold text-center text-sm shadow-lg group-hover:scale-105 transition-transform flex items-center justify-center gap-2">
+                            Amazonで見る
+                            <i data-lucide="external-link" class="w-4 h-4"></i>
+                        </a>
+                    </div>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>

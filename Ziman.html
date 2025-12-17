@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ゲーミングデスク総資産価値診断 | ULTIMATE</title>
+    <meta name="description" content="俺の環境に勝てるか？ゲーミングデバイスの総資産価値を判定し、格付けするツール。">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #050510;
+            --card-bg: #0f0f16;
+            --text-color: #ffffff;
+            --accent-primary: #8b5cf6; /* Purple */
+            --accent-secondary: #3b82f6; /* Blue */
+            --accent-danger: #f43f5e; /* Red for high rank */
+            --input-bg: #1a1a24;
+            --border-color: #2d2d3f;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Noto Sans JP', sans-serif;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-image: 
+                radial-gradient(circle at 50% 0%, rgba(59, 130, 246, 0.2) 0%, transparent 50%),
+                radial-gradient(circle at 10% 90%, rgba(139, 92, 246, 0.15) 0%, transparent 40%);
+        }
+
+        .container {
+            background-color: var(--card-bg);
+            width: 100%;
+            max-width: 600px;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.8), 0 0 2px rgba(139, 92, 246, 0.5);
+            border: 1px solid var(--border-color);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 背景の装飾線 */
+        .container::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--accent-secondary), var(--accent-primary), transparent);
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            text-align: center;
+            font-size: 28px;
+            font-weight: 900;
+            margin-bottom: 40px;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, #fff, #aaa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(255, 255, 255, 0.2);
+        }
+
+        .form-group { margin-bottom: 24px; }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            font-size: 13px;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .input-wrapper {
+            display: flex;
+            align-items: center;
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 0 15px;
+            transition: 0.3s;
+        }
+
+        .input-wrapper:focus-within {
+            border-color: var(--accent-secondary);
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.3);
+            background-color: #20202e;
+        }
+
+        input[type="number"], select {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: #fff;
+            padding: 14px 0;
+            font-size: 18px;
+            outline: none;
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .unit { color: #555; font-size: 14px; font-weight: bold; margin-left: 10px; }
+
+        .monitor-group { display: flex; gap: 12px; }
+        .monitor-price { flex: 2; }
+        .monitor-count { flex: 1; }
+
+        .calc-btn {
+            width: 100%;
+            padding: 18px;
+            margin-top: 30px;
+            font-size: 20px;
+            font-weight: 900;
+            color: #fff;
+            background: linear-gradient(90deg, var(--accent-secondary), var(--accent-primary));
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+        }
+
+        .calc-btn:hover {
+            filter: brightness(1.2);
+            transform: scale(1.02);
+            box-shadow: 0 0 30px rgba(139, 92, 246, 0.5);
+        }
+
+        /* 結果画面 */
+        #result-area {
+            display: none;
+            margin-top: 40px;
+            padding-top: 40px;
+            border-top: 1px solid var(--border-color);
+            text-align: center;
+            animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(40px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-label { font-size: 12px; color: #666; letter-spacing: 2px; margin-bottom: 5px; }
+
+        .total-price {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 56px;
+            font-weight: 900;
+            color: #fff;
+            margin: 0 0 20px 0;
+            line-height: 1;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+        }
+        
+        .total-price span { font-size: 20px; color: #666; font-weight: 400; margin-left: 5px; }
+
+        .rank-badge {
+            display: inline-block;
+            padding: 8px 30px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid #444;
+            clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+            font-size: 24px;
+            font-weight: 900;
+            margin-bottom: 25px;
+            color: #fff;
+            letter-spacing: 1px;
+        }
+
+        /* ランク別の色 */
+        .rank-beginner { color: #a1a1aa; border-color: #52525b; }
+        .rank-general { color: #4ade80; border-color: #22c55e; text-shadow: 0 0 10px rgba(74, 222, 128, 0.3); }
+        .rank-hardcore { color: #60a5fa; border-color: #3b82f6; text-shadow: 0 0 15px rgba(59, 130, 246, 0.5); }
+        .rank-pro { color: #c084fc; border-color: #a855f7; text-shadow: 0 0 20px rgba(168, 85, 247, 0.6); }
+        .rank-god { 
+            background: linear-gradient(45deg, #f59e0b, #ef4444);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            border-color: #f59e0b;
+            text-shadow: 0 0 30px rgba(245, 158, 11, 0.5);
+            font-size: 32px;
+        }
+
+        .share-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #000;
+            color: #fff;
+            text-decoration: none;
+            padding: 15px;
+            border-radius: 4px;
+            font-weight: bold;
+            margin-top: 10px;
+            transition: 0.3s;
+            border: 1px solid #333;
+            width: 100%;
+        }
+        .share-btn:hover { background-color: #111; border-color: #fff; }
+        .share-icon { margin-right: 10px; font-size: 18px; }
+
+        /* アップグレード提案エリア */
+        .upgrade-area {
+            margin-top: 50px;
+            text-align: left;
+        }
+        .upgrade-title {
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #888;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .upgrade-title::after {
+            content: ''; flex: 1; height: 1px; background: #333;
+        }
+
+        .item-card {
+            background-color: #16161e;
+            border: 1px solid var(--border-color);
+            padding: 15px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            text-decoration: none;
+            color: #fff;
+            transition: 0.3s;
+            border-radius: 8px;
+        }
+        .item-card:hover {
+            border-color: var(--accent-secondary);
+            transform: translateX(5px);
+            background-color: #1a1a24;
+        }
+        .item-info { flex: 1; }
+        .item-tag {
+            font-size: 10px;
+            color: var(--accent-secondary);
+            font-weight: bold;
+            border: 1px solid var(--accent-secondary);
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-bottom: 5px;
+            display: inline-block;
+        }
+        .item-name { font-size: 16px; font-weight: bold; margin-bottom: 4px; line-height: 1.4; }
+        .item-reason { font-size: 12px; color: #888; }
+        .item-arrow { color: var(--accent-secondary); font-weight: bold; margin-left: 15px; }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>DESK ASSET EVALUATION</h1>
+        
+        <div class="form-group">
+            <label for="pc">PC本体</label>
+            <div class="input-wrapper">
+                <input type="number" id="pc" placeholder="0">
+                <span class="unit">JPY</span>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="monitor">モニター (単価 / 枚数)</label>
+            <div class="monitor-group">
+                <div class="input-wrapper monitor-price">
+                    <input type="number" id="monitor" placeholder="0">
+                    <span class="unit">JPY</span>
+                </div>
+                <div class="input-wrapper monitor-count">
+                    <select id="monitor-count">
+                        <option value="1">x1</option>
+                        <option value="2">x2</option>
+                        <option value="3">x3</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="mouse">マウス</label>
+            <div class="input-wrapper">
+                <input type="number" id="mouse" placeholder="0">
+                <span class="unit">JPY</span>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="keyboard">キーボード</label>
+            <div class="input-wrapper">
+                <input type="number" id="keyboard" placeholder="0">
+                <span class="unit">JPY</span>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="headset">オーディオ (ヘッドセット/イヤホン)</label>
+            <div class="input-wrapper">
+                <input type="number" id="headset" placeholder="0">
+                <span class="unit">JPY</span>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="chair">チェア</label>
+            <div class="input-wrapper">
+                <input type="number" id="chair" placeholder="0">
+                <span class="unit">JPY</span>
+            </div>
+        </div>
+
+        <button class="calc-btn" onclick="calculateAsset()">診断を実行</button>
+
+        <!-- 結果表示エリア -->
+        <div id="result-area">
+            <p class="result-label">TOTAL ASSET VALUE</p>
+            <div class="total-price" id="total-display">0<span>JPY</span></div>
+            <div class="rank-badge" id="rank-display">---</div>
+            <p id="rank-comment" style="font-size: 13px; color: #aaa; margin-bottom: 30px; line-height: 1.6;"></p>
+
+            <!-- Xシェアボタン -->
+            <a href="#" id="share-link" class="share-btn" target="_blank">
+                <span class="share-icon">𝕏</span> 結果を叩きつける
+            </a>
+
+            <!-- アップグレード提案エリア -->
+            <div class="upgrade-area" id="upgrade-container" style="display:none;">
+                <div class="upgrade-title">RECOMMENDED UPGRADES</div>
+                <!-- JSでここにカードを追加 -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 商品データベース（カテゴリ別・価格帯別）
+        // キーはHTMLのinput IDと一致させる
+        const gearDb = {
+            mouse: [
+                { price: 19000, name: "Logicool G PRO X SUPERLIGHT 2", desc: "プロ使用率No.1。もはや標準装備の神マウス。" },
+                { price: 22000, name: "Razer Viper V3 Pro", desc: "最新センサー搭載。54gの超軽量・左右対称マウス。" },
+                { price: 29800, name: "Finalmouse UltralightX", desc: "カーボン素材の超軽量ハイエンド。入手困難な芸術品。" }
+            ],
+            keyboard: [
+                { price: 25000, name: "Wooting 60HE+", desc: "「ラピッドトリガー」の元祖。Pay to Winと言われる性能。" },
+                { price: 33000, name: "Realforce GX1", desc: "静電容量無接点方式×ラピトリ。日本製の最高峰。" },
+                { price: 36800, name: "HHKB Professional HYBRID Type-S", desc: "プログラマーの到達点。極上の打鍵感。" }
+            ],
+            monitor: [
+                { price: 60000, name: "BenQ ZOWIE XL2546K (240Hz)", desc: "e-Sportsの標準規格。残像感ゼロのDyAc+技術。" },
+                { price: 100000, name: "BenQ ZOWIE XL2566K (360Hz)", desc: "360Hzの暴力。プロの世界が見えるモニター。" },
+                { price: 150000, name: "ASUS ROG Swift OLED PG27AQDM", desc: "有機ELの圧倒的画質と応答速度0.03ms。" }
+            ],
+            headset: [
+                { price: 34000, name: "Logicool G PRO X 2 LIGHTSPEED", desc: "グラフェンドライバー採用。足音の定位が段違い。" },
+                { price: 56000, name: "SteelSeries Arctis Nova Pro Wireless", desc: "DAC付属・ノイキャン搭載・バッテリー交換可能の全部入り。" }
+            ],
+            chair: [
+                { price: 60000, name: "AKRacing Pro-X V2", desc: "ゲーミングチェアの王道。長時間座っても疲れにくい。" },
+                { price: 90000, name: "Secretlab TITAN Evo", desc: "世界中で愛される高級チェア。質感と耐久性が別次元。" },
+                { price: 250000, name: "Herman Miller アーロンチェア", desc: "椅子の最終地点。腰痛持ちの救世主。" }
+            ]
+        };
+
+        const AFFILIATE_ID = "artphotograph-22";
+
+        function calculateAsset() {
+            // 値取得
+            const inputs = {
+                pc: parseInt(document.getElementById('pc').value) || 0,
+                mouse: parseInt(document.getElementById('mouse').value) || 0,
+                keyboard: parseInt(document.getElementById('keyboard').value) || 0,
+                monitor: parseInt(document.getElementById('monitor').value) || 0,
+                headset: parseInt(document.getElementById('headset').value) || 0,
+                chair: parseInt(document.getElementById('chair').value) || 0
+            };
+            const monitorCount = parseInt(document.getElementById('monitor-count').value) || 1;
+
+            const total = inputs.pc + inputs.mouse + inputs.keyboard + (inputs.monitor * monitorCount) + inputs.headset + inputs.chair;
+
+            // ランク判定
+            let rank, rankClass, comment;
+            if (total < 100000) {
+                rank = "一般人";
+                rankClass = "rank-beginner";
+                comment = "まさかとは思うが、事務用品でゲームしてないか？<br>まずはデバイスの力を借りて強くなれ。";
+            } else if (total < 300000) {
+                rank = "量産型ゲーマー";
+                rankClass = "rank-general";
+                comment = "悪くない環境だ。だが、そこで満足していいのか？<br>上には上がいるぞ。";
+            } else if (total < 600000) {
+                rank = "ガチ勢";
+                rankClass = "rank-hardcore";
+                comment = "素晴らしい投資額だ。性能へのこだわりを感じる。<br>だが「最強」にはまだ遠い。";
+            } else if (total < 1000000) {
+                rank = "プロ級";
+                rankClass = "rank-pro";
+                comment = "圧倒的なハイスペック要塞。<br>この環境で負けたら言い訳はできないな？";
+            } else {
+                rank = "石油王";
+                rankClass = "rank-god";
+                comment = "伝説級のデスク環境。もはや住めるレベル。<br>これ以上の課金先を探すのが大変だろう。";
+            }
+
+            // 表示更新
+            document.getElementById('total-display').innerText = total.toLocaleString();
+            const rankEl = document.getElementById('rank-display');
+            rankEl.innerText = rank;
+            rankEl.className = "rank-badge " + rankClass;
+            document.getElementById('rank-comment').innerHTML = comment;
+
+            // シェアリンク生成（扇動的）
+            const shareText = `俺のデスク総資産は【${total.toLocaleString()}円】。\nランクは【${rank}】だ。\n\nお前らの安物環境とは格が違うな？\nかかってこいよ。\n#デスク資産診断 #ゲーミングPC`;
+            const shareUrl = "https://Art2020k.github.io/Gadget/Ziman.html"; 
+            
+            document.getElementById('share-link').href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`;
+
+            // アップグレード提案ロジック
+            // 「入力額が低い（0円含む）」かつ「おすすめ商品がある」カテゴリを特定
+            // PCは除外（アフィリエイトしにくいため）
+            const targets = ['mouse', 'keyboard', 'monitor', 'headset', 'chair'];
+            let candidates = [];
+
+            targets.forEach(cat => {
+                const currentPrice = inputs[cat];
+                const list = gearDb[cat];
+                
+                // 現在の価格より高い商品をリストから探す
+                const upgradeItem = list.find(item => item.price > currentPrice * 1.2); // 1.2倍以上の価格差があるものを提案
+
+                if (upgradeItem) {
+                    candidates.push({
+                        category: cat,
+                        current: currentPrice,
+                        item: upgradeItem
+                    });
+                }
+            });
+
+            // 現在価格が安い順（弱点順）にソートして上位2つを選出
+            candidates.sort((a, b) => a.current - b.current);
+            const top2 = candidates.slice(0, 2);
+
+            // 提案表示
+            const upgradeContainer = document.getElementById('upgrade-container');
+            upgradeContainer.innerHTML = '<div class="upgrade-title">ボトルネックを解消せよ（推奨アップグレード）</div>';
+            
+            if (top2.length > 0) {
+                top2.forEach(c => {
+                    const amazonUrl = `https://www.amazon.co.jp/s?k=${encodeURIComponent(c.item.name)}&tag=${AFFILIATE_ID}`;
+                    const html = `
+                        <a href="${amazonUrl}" class="item-card" target="_blank">
+                            <div class="item-info">
+                                <div class="item-tag">UPGRADE: ${c.category.toUpperCase()}</div>
+                                <div class="item-name">${c.item.name}</div>
+                                <div class="item-reason">${c.item.desc}</div>
+                            </div>
+                            <div class="item-arrow">→</div>
+                        </a>
+                    `;
+                    upgradeContainer.innerHTML += html;
+                });
+                upgradeContainer.style.display = 'block';
+            } else {
+                // アップグレード候補がない（すべてハイエンド所持）場合
+                upgradeContainer.innerHTML += `
+                    <a href="https://www.amazon.co.jp/s?k=Herman+Miller+Embody&tag=${AFFILIATE_ID}" class="item-card" target="_blank">
+                        <div class="item-info">
+                            <div class="item-tag">THE FINAL GEAR</div>
+                            <div class="item-name">Herman Miller エンボディチェア</div>
+                            <div class="item-reason">もうこれしか勧めるものがない。30万円の座り心地へ。</div>
+                        </div>
+                        <div class="item-arrow">→</div>
+                    </a>
+                `;
+                upgradeContainer.style.display = 'block';
+            }
+
+            document.getElementById('result-area').style.display = "block";
+            document.getElementById('result-area').scrollIntoView({behavior: "smooth"});
+        }
+    </script>
+</body>
+</html>

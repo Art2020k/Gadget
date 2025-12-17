@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartWatch Selector | 最適な一本を診断</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'] },
+                    colors: { brand: { dark: '#000000', panel: '#111111', accent: '#06b6d4', text: '#ffffff', muted: '#94a3b8' } },
+                    animation: { 'fade-in': 'fadeIn 0.4s ease-out forwards' },
+                    keyframes: { fadeIn: { '0%': { opacity: 0, transform: 'translateY(10px)' }, '100%': { opacity: 1, transform: 'translateY(0)' } } }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #000; color: #fff; background-image: radial-gradient(circle at 50% 0%, #111 0%, #000 80%); }
+        .glass-panel { background: rgba(20, 20, 20, 0.8); border: 1px solid rgba(255, 255, 255, 0.1); backdrop-filter: blur(12px); box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+        .device-check:checked + div { border-color: #06b6d4; background-color: rgba(6, 182, 212, 0.1); }
+        .device-check:checked + div .check-icon { opacity: 1; transform: scale(1); }
+        .amazon-btn { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); transition: all 0.2s; border: 1px solid rgba(255,255,255,0.2); }
+        .amazon-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 20px rgba(245, 158, 11, 0.4); }
+        .step-indicator.active { background-color: #06b6d4; color: black; border-color: #06b6d4; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans selection:bg-cyan-500 selection:text-black">
+
+    <header class="border-b border-white/10 bg-black/80 backdrop-blur-md sticky top-0 z-50">
+        <div class="max-w-4xl mx-auto px-6 py-4 flex items-center gap-3">
+            <div class="bg-cyan-500 p-2 rounded-lg text-black shadow-[0_0_15px_rgba(6,182,212,0.4)]"><i data-lucide="watch" class="w-5 h-5"></i></div>
+            <div><span class="font-bold tracking-tight text-lg block leading-none">SmartWatch<span class="text-cyan-500">Selector</span></span><span class="text-[10px] text-brand-muted uppercase tracking-widest font-mono">Wearable Database v1.1</span></div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-3xl mx-auto px-4 py-12 w-full">
+        
+        <!-- Intro -->
+        <div id="intro-screen" class="text-center py-10 animate-fade-in">
+            <div class="inline-block px-3 py-1 rounded-full bg-white/10 border border-white/10 text-xs font-mono text-cyan-500 mb-6">Database Updated: Apple / Garmin / Pixel Added</div>
+            <h1 class="text-3xl md:text-5xl font-black mb-6 leading-tight">手首の相棒、<br><span class="text-cyan-500">最適解</span>を見つける。</h1>
+            <p class="text-brand-muted text-lg mb-10 leading-relaxed max-w-xl mx-auto">
+                「Apple Watch一択？」「バッテリー持ちが心配...」<br>
+                あなたのスマホ機種やライフスタイルに合わせて、<br>
+                後悔しないスマートウォッチを即座に判定します。
+            </p>
+            <button onclick="startDiagnosis()" class="bg-white text-black font-bold py-4 px-12 rounded-full hover:bg-gray-200 transition-all hover:scale-105 shadow-[0_0_20px_rgba(255,255,255,0.3)] flex items-center gap-2 mx-auto">
+                <span>診断スタート</span>
+                <i data-lucide="arrow-right" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- Quiz Container -->
+        <div id="quiz-container" class="hidden">
+            <!-- Progress -->
+            <div class="flex justify-center gap-4 mb-8">
+                <div id="ind-1" class="step-indicator w-8 h-8 rounded-full border border-white/20 flex items-center justify-center text-xs font-bold transition-all active">1</div>
+                <div id="ind-2" class="step-indicator w-8 h-8 rounded-full border border-white/20 flex items-center justify-center text-xs font-bold transition-all">2</div>
+                <div id="ind-3" class="step-indicator w-8 h-8 rounded-full border border-white/20 flex items-center justify-center text-xs font-bold transition-all">3</div>
+            </div>
+
+            <!-- Step 1: Smartphone OS -->
+            <div id="step-1" class="animate-fade-in">
+                <h2 class="text-2xl font-bold text-center mb-8">お使いのスマホは？</h2>
+                <p class="text-sm text-brand-muted text-center mb-8">OSによって使える機能や相性が大きく異なります。</p>
+                
+                <div class="grid grid-cols-2 gap-4 mb-10">
+                    <label class="cursor-pointer group">
+                        <input type="radio" name="os" class="device-check hidden" value="ios" onclick="nextStep(2)">
+                        <div class="glass-panel p-8 rounded-xl border border-white/10 transition-all group-hover:border-white/30 relative h-full flex flex-col items-center text-center">
+                            <i data-lucide="smartphone" class="w-12 h-12 mb-4 text-brand-muted group-hover:text-white transition-colors"></i>
+                            <div class="font-bold text-lg">iPhone</div>
+                            <div class="text-xs text-brand-muted mt-2">Apple Watchが使えます</div>
+                            <div class="check-icon absolute top-3 right-3 text-cyan-500 opacity-0 transition-all transform scale-50"><i data-lucide="check-circle-2" class="w-6 h-6"></i></div>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer group">
+                        <input type="radio" name="os" class="device-check hidden" value="android" onclick="nextStep(2)">
+                        <div class="glass-panel p-8 rounded-xl border border-white/10 transition-all group-hover:border-white/30 relative h-full flex flex-col items-center text-center">
+                            <i data-lucide="smartphone-nfc" class="w-12 h-12 mb-4 text-brand-muted group-hover:text-white transition-colors"></i>
+                            <div class="font-bold text-lg">Android</div>
+                            <div class="text-xs text-brand-muted mt-2">Pixel / Galaxy / Xperia etc.</div>
+                            <div class="check-icon absolute top-3 right-3 text-cyan-500 opacity-0 transition-all transform scale-50"><i data-lucide="check-circle-2" class="w-6 h-6"></i></div>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Step 2: Primary Use -->
+            <div id="step-2" class="hidden animate-fade-in">
+                <h2 class="text-2xl font-bold text-center mb-8">一番重視する機能は？</h2>
+                
+                <div class="space-y-4 mb-10">
+                    <button onclick="setPreference('smart', 3)" class="w-full glass-panel p-5 rounded-xl border border-white/10 hover:border-cyan-500 transition-all text-left flex items-center gap-4 group">
+                        <div class="bg-white/5 p-3 rounded-full group-hover:bg-cyan-500 group-hover:text-black transition-colors"><i data-lucide="credit-card" class="w-6 h-6"></i></div>
+                        <div>
+                            <div class="font-bold text-lg">便利さ・決済 (Suica/通知)</div>
+                            <div class="text-sm text-brand-muted">スマホを取り出さずに支払いやLINE返信をしたい。</div>
+                        </div>
+                    </button>
+                    <button onclick="setPreference('health', 3)" class="w-full glass-panel p-5 rounded-xl border border-white/10 hover:border-cyan-500 transition-all text-left flex items-center gap-4 group">
+                        <div class="bg-white/5 p-3 rounded-full group-hover:bg-cyan-500 group-hover:text-black transition-colors"><i data-lucide="activity" class="w-6 h-6"></i></div>
+                        <div>
+                            <div class="font-bold text-lg">健康管理・スポーツ</div>
+                            <div class="text-sm text-brand-muted">ランニングログ、睡眠分析、体力測定をガチでやりたい。</div>
+                        </div>
+                    </button>
+                    <button onclick="setPreference('battery', 3)" class="w-full glass-panel p-5 rounded-xl border border-white/10 hover:border-cyan-500 transition-all text-left flex items-center gap-4 group">
+                        <div class="bg-white/5 p-3 rounded-full group-hover:bg-cyan-500 group-hover:text-black transition-colors"><i data-lucide="battery-charging" class="w-6 h-6"></i></div>
+                        <div>
+                            <div class="font-bold text-lg">バッテリー持ち・充電不要</div>
+                            <div class="text-sm text-brand-muted">毎日充電なんて無理。1週間〜1ヶ月は持たせたい。</div>
+                        </div>
+                    </button>
+                </div>
+                <div class="text-center">
+                    <button onclick="prevStep(1)" class="text-brand-muted hover:text-white text-sm underline">戻る</button>
+                </div>
+            </div>
+
+            <!-- Step 3: Priority Detail -->
+            <div id="step-3" class="hidden animate-fade-in">
+                <h2 class="text-2xl font-bold text-center mb-8">最後に、予算や好みは？</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10">
+                    <button onclick="finishDiagnosis('cost')" class="glass-panel p-6 rounded-xl border border-white/10 hover:border-cyan-500 transition-all text-center group flex flex-col items-center h-full">
+                        <div class="bg-white/5 p-4 rounded-full mb-4 group-hover:bg-cyan-500 group-hover:text-black transition-colors"><i data-lucide="coins" class="w-8 h-8"></i></div>
+                        <div class="font-bold text-lg mb-2">コスパ重視</div>
+                        <div class="text-xs text-brand-muted">安くて良いものが欲しい。<br>まずは試してみたい。</div>
+                    </button>
+                    <button onclick="finishDiagnosis('balance')" class="glass-panel p-6 rounded-xl border border-white/10 hover:border-cyan-500 transition-all text-center group flex flex-col items-center h-full">
+                        <div class="bg-white/5 p-4 rounded-full mb-4 group-hover:bg-cyan-500 group-hover:text-black transition-colors"><i data-lucide="scale" class="w-8 h-8"></i></div>
+                        <div class="font-bold text-lg mb-2">バランス・定番</div>
+                        <div class="text-xs text-brand-muted">失敗したくない。<br>一番売れているものがいい。</div>
+                    </button>
+                    <button onclick="finishDiagnosis('premium')" class="glass-panel p-6 rounded-xl border border-white/10 hover:border-cyan-500 transition-all text-center group flex flex-col items-center h-full">
+                        <div class="bg-white/5 p-4 rounded-full mb-4 group-hover:bg-cyan-500 group-hover:text-black transition-colors"><i data-lucide="crown" class="w-8 h-8"></i></div>
+                        <div class="font-bold text-lg mb-2">性能・質感</div>
+                        <div class="text-xs text-brand-muted">チタン等の高級素材や、<br>最強の機能が欲しい。</div>
+                    </button>
+                </div>
+                <div class="text-center">
+                    <button onclick="prevStep(2)" class="text-brand-muted hover:text-white text-sm underline">戻る</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading -->
+        <div id="loading-screen" class="hidden text-center py-32">
+            <div class="animate-spin text-cyan-500 mb-6 mx-auto w-12 h-12"><i data-lucide="loader-2" class="w-12 h-12"></i></div>
+            <div class="text-2xl font-bold mb-2">Matching OS & Specs...</div>
+            <div class="text-sm text-brand-muted font-mono" id="loading-text">スマホとの相性を解析中...</div>
+        </div>
+
+        <!-- Result -->
+        <div id="result-screen" class="hidden animate-fade-in pb-20">
+            <div class="glass-panel p-8 rounded-3xl mb-12 text-center border-t-4 border-cyan-500 relative overflow-hidden">
+                <div class="absolute top-0 right-0 p-4 opacity-10"><i data-lucide="check-circle" class="w-24 h-24 text-white"></i></div>
+                <div class="text-brand-muted text-xs font-bold uppercase tracking-wider mb-2">Best Match</div>
+                <div class="text-4xl md:text-5xl font-black mb-4 text-white leading-tight">
+                    <span id="result-title">Apple Watch Series 9</span>
+                </div>
+                <p class="text-sm text-brand-muted max-w-md mx-auto leading-relaxed" id="result-comment">iPhoneユーザーの最適解。Suicaも通知もヘルスケアも全てこれ一台で完結します。</p>
+            </div>
+
+            <div class="space-y-12">
+                <!-- Main Recommendation -->
+                <div>
+                    <h3 class="text-xl font-bold mb-4 flex items-center gap-2"><i data-lucide="star" class="text-cyan-500"></i> あなたへのベストバイ</h3>
+                    <div id="main-rec"></div>
+                </div>
+
+                <!-- Sub Recommendation -->
+                <div>
+                    <h3 class="text-xl font-bold mb-4 flex items-center gap-2"><i data-lucide="lightbulb" class="text-cyan-500"></i> もう一つの選択肢</h3>
+                    <div id="sub-rec"></div>
+                </div>
+
+                <!-- Accessory Section -->
+                <div class="glass-panel p-6 rounded-2xl border border-white/5">
+                    <h3 class="text-base font-bold mb-4 flex items-center gap-2 text-brand-muted"><i data-lucide="shield" class="text-white"></i> 画面保護もお忘れなく</h3>
+                    <div class="flex items-center justify-between gap-4">
+                        <div>
+                            <div class="font-bold text-white mb-1">NIMASO 保護フィルム</div>
+                            <div class="text-xs text-brand-muted">時計は意外とぶつけます。安価なフィルムを貼っておくだけで安心感が段違いです。</div>
+                        </div>
+                        <a href="https://www.amazon.co.jp/s?k=NIMASO+スマートウォッチ+フィルム&tag=hiiragionkyo-22" target="_blank" class="bg-white/10 hover:bg-white/20 text-white p-3 rounded-lg transition-colors shrink-0">
+                            <i data-lucide="external-link" class="w-5 h-5"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-16 text-center border-t border-white/10 pt-8">
+                <!-- リロードではなくJSで初期化するボタンに変更 -->
+                <button onclick="resetDiagnosis()" class="text-white hover:text-cyan-500 text-sm font-bold transition-colors flex items-center justify-center gap-2 mx-auto">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i> 条件を変えて再診断
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="border-t border-white/10 py-8 text-center text-brand-muted text-xs">
+        <p>Affiliated with Amazon.co.jp | Database v1.0</p>
+    </footer>
+
+    <script>
+        lucide.createIcons();
+        const AFFILIATE_ID = 'hiiragionkyo-22';
+
+        // State
+        let state = {
+            os: '', // ios, android
+            feature: '', // smart, health, battery
+            priority: '' // cost, balance, premium
+        };
+
+        // --- Database ---
+        const products = {
+            // Apple
+            'apple_se': { name: 'Apple Watch SE (第2世代)', price: '¥34,800', desc: 'コスパ最強のiPhone専用機。必要な機能はほぼ全て搭載。迷ったらこれで間違いなし。', kw: 'Apple Watch SE 第2世代' },
+            'apple_s9': { name: 'Apple Watch Series 9', price: '¥59,800', desc: '常時表示対応で「時計」としての使い勝手が向上。ダブルタップ操作が超便利。', kw: 'Apple Watch Series 9' },
+            'apple_ultra': { name: 'Apple Watch Ultra 2', price: '¥128,800', desc: '最強のタフネスとバッテリー持ち。チタンボディが所有欲を満たすプロモデル。', kw: 'Apple Watch Ultra 2' },
+            
+            // Google / Samsung
+            'pixel_watch': { name: 'Google Pixel Watch 3', price: '¥52,800', desc: 'Androidユーザーの最適解。Suica対応、Fitbitの健康管理機能も統合された美しい円形モデル。', kw: 'Google Pixel Watch 3' },
+            'galaxy_watch': { name: 'Galaxy Watch7', price: '¥44,000', desc: 'サクサク動く高性能機。体組成計機能まで搭載。Galaxyスマホとの相性は抜群。', kw: 'Galaxy Watch7' },
+            
+            // Garmin (Sports/Battery)
+            'garmin_venu': { name: 'Garmin Venu 3', price: '¥60,800', desc: 'バッテリー14日間、Suica対応、通話可能。全方位死角なしの万能スマートウォッチ。', kw: 'Garmin Venu 3' },
+            'garmin_instinct': { name: 'Garmin Instinct 2X', price: '¥68,200', desc: 'G-SHOCKのようなタフネス。ソーラー充電で「バッテリー無制限」を実現する変態機。', kw: 'Garmin Instinct 2X' },
+            'garmin_forerunner': { name: 'Garmin Forerunner 265', price: '¥62,800', desc: 'ランナーのド定番。有機EL画面で見やすく、GPS精度も最強クラス。', kw: 'Garmin Forerunner 265' },
+            
+            // Xiaomi / Huawei (Cost/Battery)
+            'xiaomi_band': { name: 'Xiaomi Smart Band 9', price: '¥5,480', desc: '「これでいいじゃん」の筆頭。5000円台で通知、睡眠、運動管理など全てこなす破壊的コスパ。', kw: 'Xiaomi Smart Band 9' },
+            'huawei_gt4': { name: 'HUAWEI Watch GT 4', price: '¥32,800', desc: '高級時計のような美しいデザイン。なのにバッテリーは2週間持つスタミナお化け。', kw: 'HUAWEI Watch GT 4' },
+            
+            // Amazfit
+            'amazfit_balance': { name: 'Amazfit Balance', price: '¥39,900', desc: '「心身の回復」をスコア化。バッテリー、画面の綺麗さ、価格のバランスが絶妙な良機。', kw: 'Amazfit Balance' },
+            'amazfit_active': { name: 'Amazfit Active', price: '¥19,900', desc: 'Apple Watchのような見た目でバッテリー14日。軽くて安くて全部入り。', kw: 'Amazfit Active' }
+        };
+
+        function startDiagnosis() {
+            document.getElementById('intro-screen').classList.add('hidden');
+            document.getElementById('quiz-container').classList.remove('hidden');
+            document.getElementById('step-1').classList.remove('hidden');
+        }
+
+        function nextStep(step) {
+            if (step === 2) {
+                const checks = document.querySelectorAll('input[name="os"]:checked');
+                if (checks.length === 0) return;
+                state.os = checks[0].value;
+                document.getElementById('step-1').classList.add('hidden');
+                document.getElementById('step-2').classList.remove('hidden');
+                updateIndicator(2);
+            }
+        }
+
+        function setPreference(val, step) {
+            state.feature = val;
+            document.getElementById('step-2').classList.add('hidden');
+            document.getElementById('step-3').classList.remove('hidden');
+            updateIndicator(3);
+        }
+
+        function prevStep(step) {
+            document.getElementById(`step-${step+1}`).classList.add('hidden');
+            document.getElementById(`step-${step}`).classList.remove('hidden');
+            updateIndicator(step);
+        }
+
+        function updateIndicator(step) {
+            [1, 2, 3].forEach(i => {
+                const el = document.getElementById(`ind-${i}`);
+                if (i <= step) {
+                    el.classList.add('active', 'bg-cyan-500', 'text-black', 'border-cyan-500');
+                } else {
+                    el.classList.remove('active', 'bg-cyan-500', 'text-black', 'border-cyan-500');
+                }
+            });
+        }
+
+        function finishDiagnosis(priority) {
+            state.priority = priority;
+            document.getElementById('quiz-container').classList.add('hidden');
+            document.getElementById('loading-screen').classList.remove('hidden');
+            
+            const loadingTexts = ["スマホOSとの互換性を確認中...", "バッテリー性能を照合中...", "最適なモデルを選定中..."];
+            let i = 0;
+            const interval = setInterval(() => {
+                document.getElementById('loading-text').textContent = loadingTexts[i++ % loadingTexts.length];
+            }, 600);
+
+            setTimeout(() => {
+                clearInterval(interval);
+                analyzeAndRender();
+                document.getElementById('loading-screen').classList.add('hidden');
+                document.getElementById('result-screen').classList.remove('hidden');
+            }, 2000);
+        }
+
+        function analyzeAndRender() {
+            let mainKey = '';
+            let subKey = '';
+            let title = '';
+            let comment = '';
+
+            // --- Logic ---
+            if (state.os === 'ios') {
+                // iPhone User
+                if (state.feature === 'battery' || state.feature === 'health') {
+                    // Battery or Health Priority -> Garmin / Amazfit / Ultra
+                    if (state.priority === 'premium') {
+                        mainKey = 'apple_ultra';
+                        subKey = 'garmin_venu';
+                        comment = '予算が許すならUltra一択。圧倒的な機能とバッテリーを両立しています。';
+                    } else if (state.priority === 'cost') {
+                        mainKey = 'amazfit_active';
+                        subKey = 'xiaomi_band';
+                        comment = 'Apple Watchの弱点「バッテリー」を克服したコスパ機たち。通知メインならこれらで十分です。';
+                    } else {
+                        mainKey = 'garmin_venu';
+                        subKey = 'apple_s9';
+                        comment = 'Garmin Venu 3はSuicaも使えてバッテリー14日。実はiPhoneユーザーの隠れた最適解です。';
+                    }
+                } else {
+                    // Smart / General Priority -> Apple Watch
+                    if (state.priority === 'cost') {
+                        mainKey = 'apple_se';
+                        subKey = 'xiaomi_band';
+                        comment = 'iPhoneとの連携は純正が最強。SEは必要な機能が全て詰まっており、コスパ抜群です。';
+                    } else if (state.priority === 'premium') {
+                        mainKey = 'apple_ultra';
+                        subKey = 'apple_s9';
+                        comment = '妥協なき選択。Ultraの所有感と機能性は、あなたの生活を一段階引き上げます。';
+                    } else {
+                        mainKey = 'apple_s9';
+                        subKey = 'apple_se';
+                        comment = '迷ったらSeries 9。「ダブルタップ」操作や画面の明るさは、毎日使う中でじわじわ効いてきます。';
+                    }
+                }
+            } else {
+                // Android User
+                if (state.priority === 'cost') {
+                    mainKey = 'xiaomi_band';
+                    subKey = 'amazfit_active';
+                    comment = '5000円台でこの性能は破壊的。とりあえずスマートウォッチを試してみたいならXiaomi一択です。';
+                } else if (state.feature === 'battery') {
+                    mainKey = 'huawei_gt4';
+                    subKey = 'garmin_instinct';
+                    comment = '充電器を持ち歩く必要はありません。GT4はデザインも美しく、ビジネスシーンでも映えます。';
+                } else if (state.feature === 'smart' || state.priority === 'balance') {
+                    // Suica / FeliCa needed
+                    mainKey = 'pixel_watch';
+                    subKey = 'galaxy_watch';
+                    comment = 'AndroidでSuicaを使うならPixel Watchが鉄板。デザインも美しく、操作感もヌルヌルです。';
+                } else {
+                    // Sports / Health
+                    mainKey = 'garmin_forerunner';
+                    subKey = 'garmin_venu';
+                    comment = '健康管理ならGarminの右に出るものはありません。自分の「残り体力」が見える機能は革命的です。';
+                }
+            }
+
+            // Render
+            const mainItem = products[mainKey];
+            const subItem = products[subKey];
+
+            document.getElementById('result-title').textContent = mainItem.name;
+            document.getElementById('result-comment').textContent = comment;
+
+            renderCard('main-rec', mainItem, true);
+            renderCard('sub-rec', subItem, false);
+            lucide.createIcons();
+        }
+
+        function renderCard(id, item, isMain) {
+            const container = document.getElementById(id);
+            const url = `https://www.amazon.co.jp/s?k=${encodeURIComponent(item.kw)}&tag=${AFFILIATE_ID}`;
+            
+            const borderClass = isMain ? 'border-cyan-500/50 shadow-[0_0_15px_rgba(6,182,212,0.1)]' : 'border-white/10 hover:border-white/30';
+            const badge = isMain ? '<span class="bg-cyan-500 text-black text-[10px] font-bold px-2 py-1 rounded mb-2 inline-block">BEST CHOICE</span>' : '<span class="bg-white/10 text-brand-muted text-[10px] font-bold px-2 py-1 rounded mb-2 inline-block">OPTION</span>';
+
+            container.innerHTML = `
+                <div class="glass-panel p-6 rounded-2xl flex flex-col md:flex-row gap-6 items-center md:items-start group transition-all duration-300 ${borderClass}">
+                    <div class="flex-grow text-center md:text-left">
+                        ${badge}
+                        <h4 class="font-bold text-xl mb-2 text-white group-hover:text-cyan-400 transition-colors">${item.name}</h4>
+                        <p class="text-sm text-brand-muted leading-relaxed mb-4">${item.desc}</p>
+                        <div class="inline-block bg-white/5 border border-white/10 text-xs px-3 py-1 rounded-full text-brand-muted font-mono">参考価格: ${item.price}</div>
+                    </div>
+                    <div class="w-full md:w-auto flex-shrink-0">
+                        <a href="${url}" target="_blank" class="amazon-btn block w-full md:w-48 py-3 rounded-lg text-white font-bold text-center text-sm shadow-lg group-hover:scale-105 transition-transform flex items-center justify-center gap-2">
+                            Amazonで見る
+                            <i data-lucide="external-link" class="w-4 h-4"></i>
+                        </a>
+                    </div>
+                </div>
+            `;
+        }
+
+        // リセット処理（リロードせず初期化）
+        function resetDiagnosis() {
+            state = { os: '', feature: '', priority: '' };
+            
+            // ラジオボタンのチェックを外す
+            document.querySelectorAll('input[type="radio"]').forEach(el => el.checked = false);
+
+            // 画面表示をリセット
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('loading-screen').classList.add('hidden');
+            document.getElementById('quiz-container').classList.add('hidden');
+            document.getElementById('intro-screen').classList.remove('hidden');
+            
+            // ステップの状態をリセット
+            document.getElementById('step-1').classList.remove('hidden');
+            document.getElementById('step-2').classList.add('hidden');
+            document.getElementById('step-3').classList.add('hidden');
+            
+            updateIndicator(1);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>

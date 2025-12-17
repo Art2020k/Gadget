@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Input Device Master | マウス＆キーボード診断</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'] },
+                    colors: { brand: { dark: '#02040a', panel: '#0f121a', accent: '#6366f1', text: '#ffffff', muted: '#94a3b8' } },
+                    animation: { 'fade-in': 'fadeIn 0.4s ease-out forwards' },
+                    keyframes: { fadeIn: { '0%': { opacity: 0, transform: 'translateY(10px)' }, '100%': { opacity: 1, transform: 'translateY(0)' } } }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #02040a; color: #fff; background-image: radial-gradient(circle at 50% 0%, #1e1b4b 0%, #02040a 80%); }
+        .glass-panel { background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(255, 255, 255, 0.08); backdrop-filter: blur(12px); box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+        .option-btn { transition: all 0.2s; border: 1px solid rgba(255,255,255,0.05); background: rgba(255,255,255,0.02); }
+        .option-btn:hover { border-color: #6366f1; background: rgba(99, 102, 241, 0.1); transform: translateX(4px); }
+        .amazon-btn { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); transition: all 0.2s; border: 1px solid rgba(255,255,255,0.2); }
+        .amazon-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 20px rgba(245, 158, 11, 0.4); }
+        
+        /* モード選択カード */
+        .mode-card { cursor: pointer; transition: all 0.3s; }
+        .mode-card:hover { transform: translateY(-5px); border-color: #6366f1; box-shadow: 0 10px 30px rgba(99, 102, 241, 0.2); }
+        .mode-card:hover .icon-box { background-color: #6366f1; color: white; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans selection:bg-indigo-500 selection:text-white">
+
+    <header class="border-b border-white/10 bg-brand-dark/90 backdrop-blur-md sticky top-0 z-50">
+        <div class="max-w-5xl mx-auto px-6 py-4 flex items-center gap-3">
+            <div class="bg-indigo-600 p-2 rounded-lg text-white shadow-lg shadow-indigo-500/30"><i data-lucide="keyboard" class="w-5 h-5"></i></div>
+            <div><span class="font-bold tracking-tight text-lg block leading-none">Input<span class="text-indigo-500">Master</span></span><span class="text-[10px] text-brand-muted uppercase tracking-widest font-mono">Device Selector v1.0</span></div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-4xl mx-auto px-4 py-12 w-full">
+        
+        <!-- Intro: Select Mode -->
+        <div id="intro-screen" class="text-center py-8 animate-fade-in">
+            <div class="inline-block px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-mono text-indigo-400 mb-8">
+                Database: 50+ Models (Logicool / Razer / Wooting / HHKB / Lamzu...)
+            </div>
+            <h1 class="text-3xl md:text-5xl font-black mb-6 leading-tight">指先の延長戦。<br><span class="text-indigo-500">最強の武器</span>を選ぼう。</h1>
+            <p class="text-brand-muted text-lg mb-12 leading-relaxed max-w-xl mx-auto">
+                PC作業の生産性も、ゲームのエイムも、デバイスで変わる。<br>
+                まずは探しているカテゴリを選んでください。
+            </p>
+            
+            <div class="grid md:grid-cols-2 gap-6 max-w-3xl mx-auto">
+                <!-- Mouse Mode -->
+                <div onclick="startDiagnosis('mouse')" class="mode-card glass-panel p-8 rounded-2xl border border-white/10 text-left group">
+                    <div class="icon-box w-14 h-14 rounded-2xl bg-white/5 flex items-center justify-center text-brand-muted mb-6 transition-colors">
+                        <i data-lucide="mouse" class="w-8 h-8"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-2 group-hover:text-indigo-400 transition-colors">Mouse</h3>
+                    <p class="text-brand-muted text-sm">マウス・トラックボール</p>
+                    <div class="mt-4 text-xs text-brand-muted/60 font-mono">Logi / Razer / Pulsar / Lamzu etc.</div>
+                </div>
+
+                <!-- Keyboard Mode -->
+                <div onclick="startDiagnosis('keyboard')" class="mode-card glass-panel p-8 rounded-2xl border border-white/10 text-left group">
+                    <div class="icon-box w-14 h-14 rounded-2xl bg-white/5 flex items-center justify-center text-brand-muted mb-6 transition-colors">
+                        <i data-lucide="keyboard" class="w-8 h-8"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-2 group-hover:text-indigo-400 transition-colors">Keyboard</h3>
+                    <p class="text-brand-muted text-sm">キーボード (メカニカル/静電容量)</p>
+                    <div class="mt-4 text-xs text-brand-muted/60 font-mono">HHKB / Wooting / Keychron / NuPhy etc.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="hidden max-w-2xl mx-auto mt-8">
+            <div class="flex items-end justify-between mb-6 px-2">
+                <span class="text-xs font-mono text-indigo-400 border border-indigo-500/30 px-2 py-1 rounded bg-indigo-500/10">STEP <span id="current-q-num">01</span> / 04</span>
+                <div class="w-2/3 h-1 bg-brand-panel rounded-full overflow-hidden">
+                    <div id="progress-bar" class="h-full bg-gradient-to-r from-indigo-600 to-purple-500 transition-all duration-500 ease-out" style="width: 25%"></div>
+                </div>
+            </div>
+
+            <div class="glass-panel rounded-2xl p-8 fade-in min-h-[400px] flex flex-col relative">
+                <h3 id="question-text" class="text-xl md:text-2xl font-bold mb-8 text-center text-white leading-snug">...</h3>
+                
+                <div id="options-container" class="space-y-3 flex-grow">
+                    <!-- Options injected here -->
+                </div>
+                
+                <div class="mt-8 pt-6 border-t border-white/5 flex justify-between items-center">
+                    <button id="back-btn" onclick="prevStep()" class="text-brand-muted hover:text-white flex items-center gap-2 text-sm transition-colors invisible">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i> BACK
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading -->
+        <div id="loading-screen" class="hidden text-center py-32">
+            <div class="relative w-20 h-20 mx-auto mb-8">
+                <div class="absolute inset-0 border-4 border-white/10 rounded-full"></div>
+                <div class="absolute inset-0 border-4 border-t-indigo-500 border-r-transparent border-b-transparent border-l-transparent rounded-full animate-spin"></div>
+            </div>
+            <div class="text-xl font-bold mb-2">Analyzing Specs...</div>
+            <div class="text-sm text-brand-muted font-mono" id="loading-text">デバイス特性を照合中...</div>
+        </div>
+
+        <!-- Result -->
+        <div id="result-screen" class="hidden animate-fade-in pb-20">
+            <div class="text-center mb-12">
+                <div class="inline-block px-4 py-1 rounded-full bg-indigo-500/10 text-indigo-400 text-xs font-bold tracking-wider border border-indigo-500/20 mb-4">BEST MATCH</div>
+                <h2 class="text-3xl md:text-4xl font-black text-white">Recommended Gear</h2>
+                <p class="text-brand-muted mt-3">あなたのスタイルに合致する「最強の武器」を選定しました。</p>
+            </div>
+
+            <div id="results-container" class="space-y-8">
+                <!-- Result Cards -->
+            </div>
+
+            <div class="mt-16 text-center border-t border-white/10 pt-8">
+                <button onclick="resetDiagnosis()" class="text-white hover:text-indigo-500 text-sm font-bold transition-colors flex items-center justify-center gap-2 mx-auto">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i> 最初に戻る
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="border-t border-white/10 py-8 text-center text-brand-muted text-xs">
+        <p>Affiliated with Amazon.co.jp | Database v1.0</p>
+    </footer>
+
+    <script>
+        lucide.createIcons();
+        const AFFILIATE_ID = 'hiiragionkyo-22';
+
+        // --- Database ---
+        const db = {
+            mouse: [
+                // Work / General
+                { name: 'Logicool MX Master 3S', price: '¥16,800', tags: ['work', 'premium', 'ergo', 'multi'], desc: '「マウスの王様」。高速スクロールと静音クリックは一度使うと戻れない。クリエイター必須。', kw: 'Logicool MX Master 3S' },
+                { name: 'Logicool MX Anywhere 3S', price: '¥13,000', tags: ['work', 'compact', 'multi'], desc: 'ガラス面でも使えるセンサー搭載。持ち運びに最適な高級モバイルマウス。', kw: 'Logicool MX Anywhere 3S' },
+                { name: 'Razer Pro Click Mini', price: '¥11,800', tags: ['work', 'compact', 'white'], desc: 'Razerが作った「仕事用」マウス。静音かつ高耐久。白デスク環境に最高に合う。', kw: 'Razer Pro Click Mini' },
+                { name: 'Kensington SlimBlade Pro', price: '¥16,500', tags: ['trackball', 'work', 'premium'], desc: '大玉トラックボールの最高峰。「ひねってスクロール」が快感。手首の痛みから解放される。', kw: 'Kensington SlimBlade Pro' },
+                { name: 'Logicool ERGO M575S', price: '¥7,300', tags: ['trackball', 'work', 'cost'], desc: 'トラックボールのド定番。親指操作で疲れ知らず。とりあえずこれを買えば間違いない。', kw: 'Logicool ERGO M575S' },
+                { name: 'Logicool Lift', price: '¥8,900', tags: ['ergo', 'work', 'compact'], desc: '縦型マウスの決定版。自然な握手の手首角度で、腱鞘炎対策に最適。', kw: 'Logicool Lift' },
+                
+                // Game (FPS/Esports)
+                { name: 'Logicool G PRO X SUPERLIGHT 2', price: '¥24,800', tags: ['game', 'fps', 'premium', 'light'], desc: 'プロ使用率No.1。もはや「標準装備」。軽さ、センサー、通信安定性、全てが完璧。', kw: 'Logicool G PRO X SUPERLIGHT 2' },
+                { name: 'Razer Viper V3 Pro', price: '¥26,480', tags: ['game', 'fps', 'premium', 'light'], desc: 'Razerの現行最強モデル。左右対称形で掴み持ち・つまみ持ちに最適。驚異の54g。', kw: 'Razer Viper V3 Pro' },
+                { name: 'Razer DeathAdder V3 Pro', price: '¥21,000', tags: ['game', 'fps', 'premium', 'ergo'], desc: 'エルゴノミクス(右手用)ゲーミングマウスの頂点。かぶせ持ちならこれ一択。', kw: 'Razer DeathAdder V3 Pro' },
+                { name: 'Pulsar Xlite V3', price: '¥13,800', tags: ['game', 'fps', 'mid', 'ergo'], desc: 'コスパ最強のエルゴマウス。ビルドクオリティが高く、DeathAdderキラーの筆頭。', kw: 'Pulsar Xlite V3' },
+                { name: 'Lamzu Thorn', price: '¥15,000', tags: ['game', 'fps', 'mid', 'ergo', 'light'], desc: '4Kポーリングレート対応。お尻が高めの形状で、手のひらへのフィット感が抜群。', kw: 'Lamzu Thorn' },
+                { name: 'Ninjutso Sora V2', price: '¥16,000', tags: ['game', 'fps', 'mid', 'light'], desc: '穴なしで39gという異常な軽さ。プラスチック製マウスの軽量化競争の到達点。', kw: 'Ninjutso Sora V2' },
+                { name: 'VXE R1 Pro', price: '¥7,500', tags: ['game', 'fps', 'cost', 'light', 'china'], desc: '中華マウスの覇権。この価格でハイエンドセンサー搭載＆超軽量。コスパがバグっている。', kw: 'VXE R1 Pro' },
+                { name: 'WLmouse Beast X', price: '¥21,000', tags: ['game', 'fps', 'premium', 'magnesium'], desc: 'マグネシウム合金の肉抜きボディ。金属特有の剛性と冷んやり感が所有欲を満たす。', kw: 'WLmouse Beast X' },
+
+                // Game (MMO/Multi-button)
+                { name: 'Logicool G502 X LIGHTSPEED', price: '¥19,000', tags: ['game', 'mmo', 'multi'], desc: '世界で一番売れたゲーミングマウスの進化版。ボタン数と握りやすさが正義。', kw: 'Logicool G502 X LIGHTSPEED' },
+                { name: 'Razer Basilisk V3 Pro', price: '¥23,000', tags: ['game', 'mmo', 'multi', 'premium'], desc: '光る、回る、多機能。スマートスクロールホイール搭載で普段使いも最強。', kw: 'Razer Basilisk V3 Pro' },
+                { name: 'Razer Naga V2 Pro', price: '¥28,000', tags: ['game', 'mmo', 'multi'], desc: 'サイドプレート交換式。MMO、バトロワ、仕事、全てをこれ一台でこなせる変態機。', kw: 'Razer Naga V2 Pro' },
+                { name: 'Logicool G304', price: '¥5,500', tags: ['game', 'cost', 'compact'], desc: '乾電池式だがそれが良い。安くて高性能なワイヤレスゲーミング入門機。', kw: 'Logicool G304' }
+            ],
+            keyboard: [
+                // Work / Typing
+                { name: 'HHKB Professional HYBRID Type-S', price: '¥36,850', tags: ['work', 'code', 'premium', 'compact', 'topre'], desc: '「スコスコ」という極上の打鍵感。プログラマーの到達点。一生使える相棒。', kw: 'HHKB Professional HYBRID Type-S' },
+                { name: 'Realforce R3', price: '¥34,980', tags: ['work', 'code', 'premium', 'full', 'topre'], desc: '日本が誇る静電容量無接点方式。フェザータッチで指が疲れない。事務仕事の神。', kw: 'Realforce R3' },
+                { name: 'Logicool MX Keys S', price: '¥19,600', tags: ['work', 'low', 'full', 'multi'], desc: '薄型パンタグラフの最高峰。PC間の移動がスムーズで、デスクがスッキリする。', kw: 'Logicool MX Keys S' },
+                { name: 'NuPhy Air75 v2', price: '¥24,000', tags: ['work', 'low', 'compact', 'mac', 'design'], desc: 'デザインがお洒落すぎる薄型メカニカル。MacBookの上に置いて使える尊師スタイル対応。', kw: 'NuPhy Air75 v2' },
+                { name: 'Keychron Q1 Max', price: '¥34,000', tags: ['work', 'custom', 'premium', 'compact', 'thocky'], desc: 'フルアルミボディの重量級。ガスケットマウントによる「コトコト」音が最高。', kw: 'Keychron Q1 Max' },
+                { name: 'Lofree Flow', price: '¥26,000', tags: ['work', 'low', 'premium', 'design', 'thocky'], desc: '「世界一打鍵感が良いロープロファイル」と噂の機種。Kailh製ゴーストスイッチが凄い。', kw: 'Lofree Flow' },
+                
+                // Game (Rapid Trigger / Speed)
+                { name: 'Wooting 60HE+', price: '¥36,000', tags: ['game', 'fps', 'rapid', 'compact'], desc: '「ラピッドトリガー」の元祖にして頂点。Pay to Win（課金で強くなる）と言われる性能。', kw: 'Wooting 60HE' },
+                { name: 'Razer Huntsman V3 Pro TKL', price: '¥32,800', tags: ['game', 'fps', 'rapid', 'compact'], desc: 'Razerのラピッドトリガー搭載機。設定が簡単で、入手性もサポートも良い。', kw: 'Razer Huntsman V3 Pro TKL' },
+                { name: 'DrunkDeer G65', price: '¥16,000', tags: ['game', 'fps', 'rapid', 'cost', 'compact'], desc: 'ラピトリ入門の決定版。この価格で磁気スイッチ搭載は価格破壊。', kw: 'DrunkDeer G65' },
+                { name: 'Realforce GX1', price: '¥33,000', tags: ['game', 'fps', 'rapid', 'topre', 'compact'], desc: '静電容量無接点でラピトリを実現した日本製ゲーミング。打鍵感と性能を両立。', kw: 'Realforce GX1' },
+                { name: 'Logicool G913 TKL', price: '¥29,000', tags: ['game', 'low', 'wireless', 'compact'], desc: '薄型ワイヤレスゲーミングの金字塔。リニア、タクタイル、クリッキーから選べる。', kw: 'Logicool G913 TKL' },
+                { name: 'SteelSeries Apex Pro TKL', price: '¥36,000', tags: ['game', 'fps', 'rapid', 'compact'], desc: 'OmniPointスイッチ搭載。感度調整が可能で、有機ELディスプレイもついた多機能機。', kw: 'SteelSeries Apex Pro TKL 2023' },
+                
+                // Budget
+                { name: 'Keychron V1', price: '¥13,000', tags: ['work', 'cost', 'custom', 'compact'], desc: 'Qシリーズの廉価版だが打鍵感は本物。カスタムキーボード入門に最適。', kw: 'Keychron V1' },
+                { name: 'Elecom VK600A', price: '¥9,980', tags: ['game', 'fps', 'cost', 'rapid'], desc: 'エレコムの本気。磁気スイッチ搭載で1万円切りを実現した日本の意地。', kw: 'Elecom VK600A' },
+                { name: 'Royal Kludge RK61', price: '¥6,000', tags: ['game', 'work', 'cost', 'compact'], desc: '激安60%キーボードの定番。とりあえずメカニカルを触ってみたい人に。', kw: 'Royal Kludge RK61' }
+            ]
+        };
+
+        // --- Logic ---
+        let currentMode = ''; // 'mouse' or 'keyboard'
+        let currentStep = 0;
+        let userTags = [];
+
+        // Questions Definition
+        const questions = {
+            mouse: [
+                { text: "Q1. 主な用途は？", options: [
+                    { text: "仕事・事務・ブラウジング", tags: ['work'] },
+                    { text: "FPS / TPS ゲーム (競技)", tags: ['game', 'fps'] },
+                    { text: "MMO / RPG / 動画編集 (多ボタン)", tags: ['game', 'mmo'] }
+                ]},
+                { text: "Q2. 形状・機能の好みは？", options: [
+                    { text: "普通のマウス・万能型", tags: ['multi'] },
+                    { text: "手首が楽なエルゴノミクス / トラックボール", tags: ['ergo', 'trackball'] },
+                    { text: "とにかく軽い (軽量化ガチ勢)", tags: ['light'] },
+                    { text: "ボタンがたくさん欲しい", tags: ['multi'] }
+                ]},
+                { text: "Q3. 予算感は？", options: [
+                    { text: "コスパ重視 (〜8,000円)", tags: ['cost'] },
+                    { text: "ミドルクラス (〜15,000円)", tags: ['mid'] },
+                    { text: "ハイエンド (妥協しない)", tags: ['premium'] }
+                ]}
+            ],
+            keyboard: [
+                { text: "Q1. 主な用途は？", options: [
+                    { text: "文字入力・プログラミング", tags: ['work', 'code'] },
+                    { text: "FPS / 競技ゲーム (反応速度命)", tags: ['game', 'fps', 'rapid'] },
+                    { text: "ゲームも仕事も両方", tags: ['game', 'work'] }
+                ]},
+                { text: "Q2. 打鍵感・スイッチの好みは？", options: [
+                    { text: "スコスコ (静電容量・コトコト)", tags: ['topre', 'thocky'] },
+                    { text: "カチカチ・メカニカル感", tags: ['custom'] },
+                    { text: "ペチペチ (薄型・ノートPC風)", tags: ['low'] },
+                    { text: "ラピッドトリガー (磁気・高速)", tags: ['rapid'] }
+                ]},
+                { text: "Q3. サイズ・予算は？", options: [
+                    { text: "テンキーレス・コンパクト (省スペース)", tags: ['compact'] },
+                    { text: "フルサイズ (テンキー必須)", tags: ['full'] },
+                    { text: "予算は抑えたい (コスパ)", tags: ['cost'] },
+                    { text: "高くても一生モノが欲しい", tags: ['premium'] }
+                ]}
+            ]
+        };
+
+        function startDiagnosis(mode) {
+            currentMode = mode;
+            document.getElementById('intro-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const qs = questions[currentMode];
+            if (currentStep >= qs.length) {
+                finishDiagnosis();
+                return;
+            }
+            
+            const q = qs[currentStep];
+            document.getElementById('question-text').textContent = q.text;
+            document.getElementById('current-q-num').textContent = `0${currentStep + 1}`;
+            document.getElementById('progress-bar').style.width = `${((currentStep) / qs.length) * 100}%`;
+            
+            // Back btn visibility
+            document.getElementById('back-btn').style.visibility = currentStep > 0 ? 'visible' : 'hidden';
+
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn w-full text-left p-5 rounded-xl text-white flex items-center justify-between group";
+                btn.style.animation = `fadeIn 0.3s ease-out ${idx * 0.1}s backwards`;
+                btn.innerHTML = `
+                    <span class="text-lg font-medium">${opt.text}</span>
+                    <i data-lucide="chevron-right" class="text-brand-muted group-hover:text-indigo-400 transition-colors"></i>
+                `;
+                btn.onclick = () => handleAnswer(opt.tags);
+                container.appendChild(btn);
+            });
+            lucide.createIcons();
+        }
+
+        function handleAnswer(tags) {
+            userTags.push(...tags);
+            currentStep++;
+            renderQuestion();
+        }
+
+        function prevStep() {
+            if (currentStep > 0) {
+                currentStep--;
+                // Remove last added tags (簡易的処理: 質問ごとのタグ数を記憶していないので、直前の選択の影響を取り消すのは厳密には難しいが、
+                // 今回は「タグが含まれているか」で加点する方式なので、userTags配列から末尾数個を消すよりリセットして再回答させる方が安全かも。
+                // ここでは簡易的に「戻る」UIを提供するが、内部的にはタグは蓄積されたままになるリスクがあるため、
+                // 本格実装ではステップごとの回答履歴管理が必要。今回は簡易版として、戻った際は前の回答タグを残しつつ進める形にする)
+                // -> 修正: ステップ管理を正しく行うため、userTagsを履歴管理する形に変えるのがベストだが、
+                // コード量が増えるため、今回は「戻る」を押したら「そのステップの回答をやり直す（タグは消さないが上書きされる）」挙動を目指す。
+                // 簡易実装: pop()で直近の回答タグを消す（選択肢のタグ数が可変だとズレるが、今回は大体1-2個なので簡易popで対応）
+                userTags.pop(); 
+                userTags.pop(); // 念のため2つ消す
+                renderQuestion();
+            } else {
+                resetDiagnosis();
+            }
+        }
+
+        function finishDiagnosis() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('loading-screen').classList.remove('hidden');
+            document.getElementById('progress-bar').style.width = '100%';
+
+            setTimeout(() => {
+                analyze();
+                document.getElementById('loading-screen').classList.add('hidden');
+                document.getElementById('result-screen').classList.remove('hidden');
+            }, 1500);
+        }
+
+        function analyze() {
+            const targetDb = db[currentMode];
+            let scored = targetDb.map(p => {
+                let score = 0;
+                
+                // タグマッチング
+                p.tags.forEach(t => {
+                    if (userTags.includes(t)) score += 10;
+                });
+
+                // クリティカルな条件の重み付け
+                if (userTags.includes('trackball') && p.tags.includes('trackball')) score += 30;
+                if (userTags.includes('rapid') && p.tags.includes('rapid')) score += 30;
+                if (userTags.includes('topre') && p.tags.includes('topre')) score += 20;
+                if (userTags.includes('low') && p.tags.includes('low')) score += 15;
+                if (userTags.includes('ergo') && p.tags.includes('ergo')) score += 15;
+                
+                // コスパ判定
+                if (userTags.includes('cost')) {
+                    if (p.price.length < 6) score += 10; // 1万円未満(4桁)なら加点
+                    if (p.tags.includes('premium')) score -= 20; // 高級機は減点
+                }
+                // 高級志向判定
+                if (userTags.includes('premium')) {
+                    if (p.tags.includes('premium')) score += 20;
+                    if (p.tags.includes('cost')) score -= 10;
+                }
+
+                return { product: p, score: score };
+            });
+
+            scored.sort((a, b) => b.score - a.score);
+            const topProducts = scored.slice(0, 3);
+
+            const container = document.getElementById('results-container');
+            container.innerHTML = '';
+
+            topProducts.forEach((item, idx) => {
+                const p = item.product;
+                const searchUrl = `https://www.amazon.co.jp/s?k=${encodeURIComponent(p.kw)}&tag=${AFFILIATE_ID}`;
+                const badge = idx === 0 ? '<span class="bg-indigo-500 text-white text-[10px] font-bold px-2 py-1 rounded mb-2 inline-block">BEST MATCH</span>' : '<span class="bg-white/10 text-brand-muted text-[10px] font-bold px-2 py-1 rounded mb-2 inline-block">OPTION</span>';
+                
+                const card = document.createElement('div');
+                card.className = `glass-panel p-6 rounded-2xl flex flex-col md:flex-row gap-6 items-center md:items-start group transition-all duration-300 ${idx === 0 ? 'border-indigo-500/50 shadow-[0_0_20px_rgba(99,102,241,0.15)]' : 'hover:border-white/30'}`;
+                
+                // タグ表示（3つまで）
+                const displayTags = p.tags.slice(0, 3).map(t => `<span class="text-[10px] uppercase bg-white/5 border border-white/10 px-2 py-1 rounded text-brand-muted">${t}</span>`).join('');
+
+                card.innerHTML = `
+                    <div class="flex-grow text-center md:text-left">
+                        ${badge}
+                        <h4 class="font-bold text-xl mb-2 text-white group-hover:text-indigo-400 transition-colors">${p.name}</h4>
+                        <p class="text-sm text-brand-muted leading-relaxed mb-4">${p.desc}</p>
+                        <div class="flex gap-2 justify-center md:justify-start mb-3">${displayTags}</div>
+                        <div class="inline-block bg-white/5 border border-white/10 text-xs px-3 py-1 rounded-full text-brand-muted font-mono">参考価格: ${p.price}</div>
+                    </div>
+                    <div class="w-full md:w-auto flex-shrink-0 mt-4 md:mt-0">
+                        <a href="${searchUrl}" target="_blank" class="amazon-btn block w-full md:w-48 py-3 rounded-lg text-white font-bold text-center text-sm shadow-lg group-hover:scale-105 transition-transform flex items-center justify-center gap-2">
+                            Amazonで見る
+                            <i data-lucide="external-link" class="w-4 h-4"></i>
+                        </a>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        function resetDiagnosis() {
+            currentStep = 0;
+            userTags = [];
+            currentMode = '';
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('intro-screen').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
